@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lemonite Investment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#faf9f5; --panel:#ffffff; --panel-soft:#f3f4ee; --ink:#0e1210; --muted:#6b7268;
+    --line:#e6e7df; --lemon:#cdea3a; --lemon-deep:#9dc61d; --lemon-ink:#3a4a05;
+    --up:#2f8f3f; --down:#c1462f; --radius:16px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
+  h1,h2,h3,.display{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.01em;}
+  .mono{font-family:'JetBrains Mono',monospace;font-feature-settings:"tnum";}
+  a{color:inherit;} button{font-family:inherit;}
+
+  .app{display:grid;grid-template-columns:240px 1fr;min-height:100vh;}
+  @media (max-width:860px){.app{grid-template-columns:1fr;} .sidebar{position:sticky;top:0;z-index:20;}}
+
+  .sidebar{background:var(--ink);color:#f4f5ef;padding:28px 20px;display:flex;flex-direction:column;gap:32px;}
+  @media (max-width:860px){.sidebar{padding:16px 20px;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;} .sidebar .navlist{display:none;} .sidebar .brand-sub{display:none;}}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-mark{width:34px;height:34px;border-radius:10px;background:var(--lemon);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+  .brand-name{font-size:17px;font-weight:600;line-height:1.1;}
+  .brand-sub{font-size:11px;color:#a7ab9e;margin-top:2px;letter-spacing:.02em;}
+  .navlist{display:flex;flex-direction:column;gap:2px;}
+  .navitem{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:500;color:#c7cabc;cursor:pointer;border:none;background:none;text-align:left;width:100%;transition:background .15s ease, color .15s ease;}
+  .navitem:hover{background:#1c211c;color:#f4f5ef;}
+  .navitem.active{background:var(--lemon);color:#1c2402;}
+  .navitem .dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.55;flex-shrink:0;}
+  .navitem.active .dot{opacity:1;}
+  .sidebar-foot{margin-top:auto;font-size:11px;color:#787d6f;line-height:1.6;}
+  .manage-link{display:inline-flex;align-items:center;gap:5px;color:#8a8f7e;font-size:11px;cursor:pointer;background:none;border:none;padding:0;margin-top:8px;font-family:inherit;}
+  .manage-link:hover{color:#c7cabc;}
+  @media (max-width:860px){.sidebar-foot{display:none;}}
+
+  .mobile-tabs{display:none;overflow-x:auto;gap:6px;padding:0 16px 12px;background:var(--ink);}
+  @media (max-width:860px){.mobile-tabs{display:flex;}}
+  .mobile-tabs button{flex-shrink:0;padding:7px 13px;border-radius:999px;border:1px solid #2a3123;background:#181d16;color:#c7cabc;font-size:13px;font-weight:500;cursor:pointer;}
+  .mobile-tabs button.active{background:var(--lemon);color:#1c2402;border-color:var(--lemon);}
+
+  main{padding:40px 48px 80px;max-width:1120px;}
+  @media (max-width:860px){main{padding:24px 20px 60px;}}
+  .page{display:none;} .page.active{display:block;animation:fade .35s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:600;margin:0 0 6px;}
+  .page-title-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;}
+  .page-title{font-size:30px;font-weight:600;margin:0 0 6px;}
+  .page-sub{color:var(--muted);font-size:14.5px;margin:0 0 32px;max-width:540px;line-height:1.55;}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px;}
+
+  .hero{background:var(--ink);color:#f4f5ef;border-radius:20px;padding:40px 36px;margin-bottom:20px;position:relative;overflow:hidden;}
+  .hero::after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;background:radial-gradient(circle,var(--lemon) 0%,transparent 70%);opacity:.35;}
+  .hero-tag{color:#a7ab9e;font-size:13.5px;margin:0 0 18px;position:relative;}
+  .hero-value{font-size:52px;font-weight:600;margin:0;line-height:1;position:relative;}
+  @media (max-width:520px){.hero-value{font-size:38px;}}
+  .hero-value sup{font-size:22px;font-weight:500;color:#a7ab9e;margin-right:4px;}
+  .hero-row{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap;position:relative;}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;}
+  .pill.up{background:rgba(207,234,58,.16);color:var(--lemon);}
+  .pill.down{background:rgba(193,70,47,.16);color:#e8836b;}
+  .pill.neutral{background:rgba(255,255,255,.1);color:#c7cabc;}
+  .hero-note{color:#787d6f;font-size:13px;position:relative;}
+
+  .kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+  @media (max-width:640px){.kpi-row{grid-template-columns:1fr;}}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;}
+  .kpi-label{font-size:12px;color:var(--muted);font-weight:500;margin-bottom:8px;}
+  .kpi-value{font-size:22px;font-weight:600;}
+  .kpi-sub{font-size:12.5px;color:var(--muted);margin-top:6px;}
+
+  .toolbtn{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);}
+  .toolbtn:hover{border-color:var(--lemon-deep);}
+  .toolbtn.primary{background:var(--ink);color:var(--lemon);border-color:var(--ink);}
+  .toolbtn.primary:hover{background:#1c211c;}
+  .toolbtn:disabled{opacity:.5;cursor:default;}
+  .toolbtn-row{display:flex;gap:8px;flex-wrap:wrap;}
+  .toolbtn.ghost{background:transparent;border-color:var(--line);}
+
+  /* ---- Holdings table ---- */
+  .holdings-table{width:100%;border-collapse:collapse;}
+  .holdings-table thead th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;padding:0 10px 12px;border-bottom:1px solid var(--line);}
+  .holdings-table thead th.num{text-align:right;}
+  .holdings-table tbody td{padding:14px 10px;border-bottom:1px solid var(--line);vertical-align:middle;}
+  .holdings-table tbody tr:last-child td{border-bottom:none;}
+  .holdings-table td.num{text-align:right;}
+  .asset-cell{display:flex;align-items:center;gap:11px;}
+  .asset-badge{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;color:#fff;flex-shrink:0;}
+  .asset-symbol{font-weight:600;font-size:14.5px;}
+  .asset-name{font-size:12px;color:var(--muted);}
+  .alloc-bar-wrap{display:flex;align-items:center;gap:8px;justify-content:flex-end;}
+  .alloc-bar{width:60px;height:5px;border-radius:3px;background:var(--panel-soft);overflow:hidden;}
+  .alloc-bar-fill{height:100%;background:var(--lemon-deep);}
+  .empty-note{color:var(--muted);font-size:13.5px;padding:32px 0;text-align:center;}
+
+  /* ---- allocation donut panel ---- */
+  .alloc-wrap{display:grid;grid-template-columns:220px 1fr;gap:32px;align-items:center;margin-top:10px;}
+  @media (max-width:700px){.alloc-wrap{grid-template-columns:1fr;justify-items:center;}}
+  .legend-row{display:flex;align-items:center;justify-content:space-between;font-size:13.5px;padding:5px 0;}
+  .legend-left{display:flex;align-items:center;gap:9px;}
+  .legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+  .legend-pct{font-weight:600;color:var(--muted);}
+
+  .chart-panel{margin-bottom:20px;}
+  .chart-title{font-size:15px;font-weight:600;margin:0 0 2px;}
+  .chart-sub{font-size:12.5px;color:var(--muted);margin:0 0 18px;}
+  .chart-box{position:relative;height:260px;}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media (max-width:800px){.two-col{grid-template-columns:1fr;}}
+
+  .about-lead{font-size:19px;line-height:1.6;font-weight:500;margin:0 0 24px;max-width:640px;}
+  .principle{display:flex;gap:16px;padding:18px 0;border-top:1px solid var(--line);}
+  .principle:first-of-type{border-top:none;}
+  .principle-num{font-family:'JetBrains Mono',monospace;color:var(--lemon-deep);font-weight:700;font-size:13px;padding-top:2px;}
+  .principle-body h3{font-size:15px;margin:0 0 6px;font-weight:600;}
+  .principle-body p{font-size:13.5px;color:var(--muted);margin:0;line-height:1.6;max-width:480px;}
+  .activity-empty{text-align:center;padding:60px 20px;color:var(--muted);}
+  .activity-empty .big{font-size:32px;margin-bottom:10px;}
+
+  /* ---- modal (manage wallets) ---- */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(14,18,16,.5);display:none;align-items:center;justify-content:center;z-index:300;padding:20px;}
+  .modal-backdrop.show{display:flex;}
+  .modal{background:var(--panel);border-radius:16px;padding:26px;max-width:440px;width:100%;max-height:85vh;overflow-y:auto;}
+  .modal h3{margin:0 0 4px;font-size:17px;}
+  .modal .modal-sub{font-size:12.5px;color:var(--muted);margin:0 0 18px;}
+  .ed-field{margin-bottom:12px;}
+  .ed-field label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em;}
+  .ed-field input,.ed-field select{width:100%;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:var(--panel-soft);font-family:inherit;font-size:13.5px;color:var(--ink);}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
+  .connected-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:13px;}
+  .connected-addr{font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:11.5px;}
+  .modal-divider{border-top:1px solid var(--line);margin:18px 0 14px;padding-top:2px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;}
+
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:12.5px;font-weight:600;margin-bottom:6px;color:var(--muted);}
+  .field input,.field textarea{width:100%;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--panel-soft);font-family:inherit;font-size:14px;color:var(--ink);resize:vertical;}
+  .submit-btn{background:var(--ink);color:var(--lemon);border:none;padding:12px 22px;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer;}
+  .contact-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;}
+  @media (max-width:800px){.contact-grid{grid-template-columns:1fr;}}
+  .contact-info{background:var(--panel-soft);border:1px solid var(--line);border-radius:14px;padding:22px;}
+  .contact-info h3{font-size:14px;margin:0 0 10px;}
+  .contact-info p{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 16px;}
+  .contact-row{display:flex;gap:10px;align-items:center;font-size:13.5px;margin-bottom:10px;}
+  .contact-row .ic{width:28px;height:28px;border-radius:8px;background:var(--lemon);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px;}
+
+  .loading-overlay{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:100;font-size:14px;color:var(--muted);font-weight:500;}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--lemon);padding:11px 20px;border-radius:999px;font-size:13px;font-weight:600;z-index:200;opacity:0;transition:opacity .25s ease;pointer-events:none;max-width:90vw;text-align:center;}
+  .toast.show{opacity:1;}
+  .conn-banner{background:#fdecea;border:1px solid #f3c8c2;color:#8a2e1f;border-radius:12px;padding:12px 16px;font-size:13px;margin-bottom:20px;}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">Loading portfolio…</div>
+<div class="toast" id="toast"></div>
+
+<!-- Manage wallets modal (utility, kept out of main nav) -->
+<!-- Sync secret modal (used instead of window.prompt, which sandboxed previews block) -->
+<div class="modal-backdrop" id="secretModal">
+  <div class="modal" style="max-width:360px;">
+    <h3>Enter sync secret</h3>
+    <p class="modal-sub">This is the SYNC_SECRET you set in Vercel — it's stored only on this device and used to trigger refreshes.</p>
+    <div class="ed-field"><input id="fSyncSecret" type="password" placeholder="Your SYNC_SECRET"></div>
+    <div class="modal-actions">
+      <button class="toolbtn" id="cancelSecret">Cancel</button>
+      <button class="toolbtn primary" id="submitSecret">Save &amp; continue</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="manageModal">
+  <div class="modal">
+    <h3>Manage data sources</h3>
+    <p class="modal-sub">This is the only place wallet addresses appear — everywhere else Lemonite just shows your holdings.</p>
+
+    <div id="connectedList"></div>
+
+    <div class="modal-divider">Add a source</div>
+    <div class="ed-field"><label>Name</label><input id="fWalletName" placeholder="e.g. Trust Wallet (Solana)"></div>
+    <div class="ed-field"><label>Chain</label>
+      <select id="fWalletChain">
+        <option value="solana">Solana</option>
+        <option value="ethereum">Ethereum</option>
+        <option value="base">Base</option>
+        <option value="arbitrum">Arbitrum</option>
+        <option value="bnb">BNB Chain</option>
+      </select>
+    </div>
+    <div class="ed-field"><label>Public address</label><input id="fWalletAddress" placeholder="Public address only — never a seed phrase"></div>
+    <div class="modal-actions">
+      <button class="toolbtn" id="closeManageModal">Close</button>
+      <button class="toolbtn primary" id="submitAddWallet">Add</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">🍋</div>
+      <div><div class="brand-name">Lemonite</div><div class="brand-sub">Investment</div></div>
+    </div>
+    <nav class="navlist" id="navlist">
+      <button class="navitem active" data-page="overview"><span class="dot"></span>Overview</button>
+      <button class="navitem" data-page="holdings"><span class="dot"></span>Portfolio Holdings</button>
+      <button class="navitem" data-page="performance"><span class="dot"></span>Performance</button>
+      <button class="navitem" data-page="activity"><span class="dot"></span>Activity</button>
+      <button class="navitem" data-page="about"><span class="dot"></span>About Lemonite</button>
+      <button class="navitem" data-page="contact"><span class="dot"></span>Contact</button>
+    </nav>
+    <div class="sidebar-foot">
+      Lemonite Investment<br>Live on-chain data
+      <br><button class="manage-link" id="openManageBtn">⚙ Manage data sources</button>
+    </div>
+  </aside>
+  <div class="mobile-tabs" id="mobileTabs">
+    <button class="active" data-page="overview">Overview</button>
+    <button data-page="holdings">Holdings</button>
+    <button data-page="performance">Performance</button>
+    <button data-page="activity">Activity</button>
+    <button data-page="about">About</button>
+    <button data-page="contact">Contact</button>
+  </div>
+
+  <main>
+    <div id="connError" class="conn-banner" style="display:none;"></div>
+
+    <!-- OVERVIEW -->
+    <section class="page active" id="page-overview">
+      <div class="hero">
+        <p class="hero-tag">Building wealth through strategic investments.</p>
+        <h1 class="hero-value mono" id="heroValue">$0.00</h1>
+        <div class="hero-row">
+          <span class="pill neutral" id="heroChangePill">Not enough history yet</span>
+          <span class="pill neutral" id="heroSyncPill">Not synced yet</span>
+        </div>
+        <p class="hero-note" id="heroNote">0 assets held</p>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi"><div class="kpi-label">Total Portfolio</div><div class="kpi-value mono" id="kpiCurrent">$0.00</div></div>
+        <div class="kpi"><div class="kpi-label">Assets Held</div><div class="kpi-value" id="kpiAssets">0</div></div>
+        <div class="kpi"><div class="kpi-label">Top Holding</div><div class="kpi-value" id="kpiTop" style="font-size:16px;">—</div><div class="kpi-sub" id="kpiTopSub"></div></div>
+      </div>
+      <div class="panel">
+        <div class="page-title-row" style="margin-bottom:14px;">
+          <div class="chart-title" style="margin:0;">Top Holdings</div>
+          <button class="toolbtn ghost" style="padding:6px 12px;font-size:12px;" onclick="goTo('holdings')">View all →</button>
+        </div>
+        <div id="overviewTopList"></div>
+      </div>
+    </section>
+
+    <!-- HOLDINGS -->
+    <section class="page" id="page-holdings">
+      <div class="page-title-row">
+        <div>
+          <p class="eyebrow">Portfolio Holdings</p>
+          <h2 class="page-title">What you currently hold</h2>
+          <p class="page-sub">Automatically generated from live on-chain balances. Buy something new and it appears here; sell out of a position and it disappears — nothing here is entered by hand.</p>
+        </div>
+        <div class="toolbtn-row">
+          <button class="toolbtn primary" id="syncNowBtn">🔄 Refresh holdings</button>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:20px;">
+        <table class="holdings-table">
+          <thead>
+            <tr>
+              <th>Asset</th>
+              <th class="num">Quantity</th>
+              <th class="num">Price</th>
+              <th class="num">Value</th>
+              <th class="num">Allocation</th>
+            </tr>
+          </thead>
+          <tbody id="holdingsTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <div class="chart-title">Allocation</div>
+        <div class="chart-sub">Current value distributed by asset</div>
+        <div class="alloc-wrap">
+          <div class="chart-box" style="height:220px;"><canvas id="allocChart"></canvas></div>
+          <div id="allocLegend"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERFORMANCE -->
+    <section class="page" id="page-performance">
+      <p class="eyebrow">Performance</p>
+      <h2 class="page-title">How the portfolio is tracking</h2>
+      <p class="page-sub">Total value at each refresh, and how the current split breaks down by asset.</p>
+
+      <div class="panel chart-panel">
+        <div class="chart-title">Portfolio Value Over Time</div>
+        <div class="chart-sub">Recorded at every refresh</div>
+        <div class="chart-box"><canvas id="growthChart"></canvas></div>
+      </div>
+      <div class="two-col">
+        <div class="panel chart-panel">
+          <div class="chart-title">Change Between Refreshes</div>
+          <div class="chart-sub">% change since the previous refresh</div>
+          <div class="chart-box" style="height:220px;"><canvas id="changeChart"></canvas></div>
+        </div>
+        <div class="panel chart-panel">
+          <div class="chart-title">Value by Asset</div>
+          <div class="chart-sub">Current holdings, largest first</div>
+          <div class="chart-box" style="height:220px;"><canvas id="assetBarChart"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACTIVITY -->
+    <section class="page" id="page-activity">
+      <p class="eyebrow">Activity</p>
+      <h2 class="page-title">Investment activity</h2>
+      <p class="page-sub">Buys, sells, and swaps detected on-chain — coming in a later stage.</p>
+      <div class="panel">
+        <div class="activity-empty">
+          <div class="big">📋</div>
+          Activity tracking isn't wired up yet.<br>This will show detected buys, sells, and swaps once available.
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="page" id="page-about">
+      <p class="eyebrow">About</p>
+      <h2 class="page-title">About Lemonite</h2>
+      <p class="about-lead">Lemonite is a personal investment vehicle — a live view of what's actually held, automatically updated from the source, not a fund raising outside money.</p>
+      <div class="panel">
+        <div class="principle"><div class="principle-num">01</div><div class="principle-body"><h3>Concentrated, not scattered</h3><p>A small number of positions, chosen deliberately, rather than a wide basket held out of habit.</p></div></div>
+        <div class="principle"><div class="principle-num">02</div><div class="principle-body"><h3>Across asset types</h3><p>Digital assets today, with public equities and private stakes planned as the portfolio broadens.</p></div></div>
+        <div class="principle"><div class="principle-num">03</div><div class="principle-body"><h3>Long-term by default</h3><p>Positions are sized and held with a multi-year horizon, not for short-term trading.</p></div></div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="page" id="page-contact">
+      <p class="eyebrow">Contact</p>
+      <h2 class="page-title">Get in touch</h2>
+      <p class="page-sub">For potential partners, collaborators, or business opportunities.</p>
+      <div class="contact-grid">
+        <div class="panel">
+          <div class="field"><label>Name</label><input type="text" placeholder="Your name"></div>
+          <div class="field"><label>Email</label><input type="email" placeholder="you@example.com"></div>
+          <div class="field"><label>Message</label><textarea rows="5" placeholder="What would you like to discuss?"></textarea></div>
+          <button class="submit-btn">Send message</button>
+        </div>
+        <div class="contact-info">
+          <h3>Reach out directly</h3>
+          <p>Open to conversations about the businesses and investments in this portfolio.</p>
+          <div class="contact-row"><div class="ic">✉️</div>hello@lemonite.invest</div>
+          <div class="contact-row"><div class="ic">📍</div>By appointment</div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ============ CONFIG ============ */
+const API_BASE = 'https://lemonite-backend.vercel.app';
+// deterministic color per asset symbol, so the same asset always gets the same badge color
+const PALETTE = ['#cdea3a','#9dc61d','#0e1210','#4a6b8a','#c1462f','#7d8c3a','#a67c3a','#5b6d8a'];
+function colorForSymbol(sym){
+  let h = 0; for(let i=0;i<sym.length;i++) h = (h*31 + sym.charCodeAt(i)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
+
+let portfolio = { total_value_usd:0, wallets:[], snapshots:[] };
+let holdings = []; // aggregated across all connected sources, asset-level only
+let charts = {};
+
+function fmtMoney(n){ return '$' + Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtQty(n){ return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:6}); }
+function fmtPct(n){ return (n>=0?'+':'') + n.toFixed(1) + '%'; }
+function escapeHtml(s){ return String(s||'').replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function shortAddr(a){ return a ? a.slice(0,4)+'…'+a.slice(-4) : ''; }
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(showToast._h);
+  showToast._h = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+function showConnError(msg){
+  const el = document.getElementById('connError');
+  if(!msg){ el.style.display='none'; return; }
+  el.style.display='block';
+  el.textContent = msg;
+}
+
+/* ============ SYNC SECRET (stored locally, personal — never shown in the UI) ============ */
+async function getStoredSyncSecret(){
+  try{
+    const r = await window.storage.get('lemonite-sync-secret', false);
+    if(r) return r.value;
+  }catch(e){}
+  return null;
+}
+function askForSyncSecret(){
+  return new Promise((resolve)=>{
+    const modal = document.getElementById('secretModal');
+    const input = document.getElementById('fSyncSecret');
+    input.value = '';
+    modal.classList.add('show');
+    input.focus();
+    function cleanup(val){
+      modal.classList.remove('show');
+      document.getElementById('submitSecret').removeEventListener('click', onSubmit);
+      document.getElementById('cancelSecret').removeEventListener('click', onCancel);
+      resolve(val);
+    }
+    function onSubmit(){ cleanup(input.value.trim() || null); }
+    function onCancel(){ cleanup(null); }
+    document.getElementById('submitSecret').addEventListener('click', onSubmit);
+    document.getElementById('cancelSecret').addEventListener('click', onCancel);
+  });
+}
+async function getSyncSecret(promptIfMissing){
+  const stored = await getStoredSyncSecret();
+  if(stored) return stored;
+  if(!promptIfMissing) return null;
+  const val = await askForSyncSecret();
+  if(val){ try{ await window.storage.set('lemonite-sync-secret', val, false); }catch(e){} }
+  return val;
+}
+
+/* ============ API ============ */
+async function apiGetPortfolio(){
+  const res = await fetch(`${API_BASE}/api/portfolio`, { cache:'no-store' });
+  if(!res.ok) throw new Error('portfolio fetch failed: ' + res.status);
+  return res.json();
+}
+async function apiAddWallet(name, chain, address){
+  const res = await fetch(`${API_BASE}/api/wallets`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ name, chain, address })
+  });
+  const data = await res.json();
+  if(!res.ok) throw new Error(data.error || 'add source failed');
+  return data;
+}
+async function apiSync(){
+  const secret = await getSyncSecret(true);
+  if(!secret) throw new Error('Sync secret required');
+  const res = await fetch(`${API_BASE}/api/sync`, { method:'POST', headers:{'x-sync-secret': secret} });
+  const data = await res.json();
+  if(!res.ok) throw new Error(data.error || 'sync failed');
+  return data;
+}
+
+async function loadPortfolio(){
+  try{
+    portfolio = await apiGetPortfolio();
+    showConnError(null);
+  }catch(e){
+    showConnError("Couldn't reach the live backend (" + e.message + "). Showing the last data loaded this session.");
+  }
+  aggregateHoldings();
+}
+
+/* ============ AGGREGATION: merge every connected source into one asset-level list ============
+   Fully dynamic — no coin is hardcoded. Whatever the backend reports, this groups it by
+   symbol so a brand-new token appears automatically and a fully-sold one disappears. */
+function aggregateHoldings(){
+  const map = {};
+  (portfolio.wallets||[]).forEach(w=>{
+    (w.holdings||[]).forEach(h=>{
+      const key = h.symbol;
+      if(!map[key]) map[key] = { symbol:h.symbol, name:h.name||h.symbol, quantity:0, value_usd:0, price_usd:0 };
+      map[key].quantity += Number(h.quantity||0);
+      map[key].value_usd += Number(h.value_usd||0);
+      map[key].price_usd = Number(h.price_usd||0); // latest known price
+    });
+  });
+  holdings = Object.values(map).filter(h=>h.quantity > 0).sort((a,b)=>b.value_usd-a.value_usd);
+}
+
+/* ============ NAVIGATION ============ */
+function goTo(pageId){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const t = document.getElementById('page-'+pageId);
+  if(t) t.classList.add('active');
+  document.querySelectorAll('.navitem[data-page]').forEach(b=>b.classList.toggle('active', b.dataset.page===pageId));
+  document.querySelectorAll('.mobile-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.page===pageId));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('.navitem[data-page], .mobile-tabs button[data-page]').forEach(el=>{
+  el.addEventListener('click',()=>goTo(el.dataset.page));
+});
+
+/* ============ ASSET BADGE ============ */
+function assetBadge(symbol){
+  const initials = symbol.replace(/[^A-Za-z0-9]/g,'').slice(0,3).toUpperCase() || '?';
+  return `<div class="asset-badge" style="background:${colorForSymbol(symbol)};">${initials}</div>`;
+}
+
+/* ============ RENDER: OVERVIEW ============ */
+function renderOverview(){
+  const total = portfolio.total_value_usd || 0;
+  document.getElementById('heroValue').innerHTML = '<sup>$</sup>' + Number(total).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('heroNote').textContent = holdings.length + ' asset' + (holdings.length===1?'':'s') + ' held';
+
+  const snaps = (portfolio.snapshots||[]).slice().sort((a,b)=> new Date(a.created_at)-new Date(b.created_at));
+  const changePill = document.getElementById('heroChangePill');
+  if(snaps.length >= 2){
+    const first = Number(snaps[0].total_value_usd), last = Number(snaps[snaps.length-1].total_value_usd);
+    const change = first ? ((last-first)/first*100) : 0;
+    changePill.className = 'pill ' + (change>=0?'up':'down');
+    changePill.textContent = (change>=0?'▲ ':'▼ ') + fmtPct(change) + ' since tracking began';
+  } else {
+    changePill.className = 'pill neutral';
+    changePill.textContent = 'Not enough history yet';
+  }
+
+  const lastSync = (portfolio.wallets||[]).map(w=>w.last_synced).filter(Boolean).sort().pop();
+  const syncPill = document.getElementById('heroSyncPill');
+  if(lastSync){ syncPill.className='pill neutral'; syncPill.textContent = '● Updated ' + new Date(lastSync).toLocaleString(); }
+  else { syncPill.className='pill neutral'; syncPill.textContent = 'Not synced yet'; }
+
+  document.getElementById('kpiCurrent').textContent = fmtMoney(total);
+  document.getElementById('kpiAssets').textContent = holdings.length;
+  if(holdings.length){
+    const top = holdings[0];
+    document.getElementById('kpiTop').textContent = top.symbol;
+    document.getElementById('kpiTopSub').textContent = fmtMoney(top.value_usd) + ' · ' + (total? (top.value_usd/total*100).toFixed(1):'0') + '% of portfolio';
+  } else {
+    document.getElementById('kpiTop').textContent = '—';
+    document.getElementById('kpiTopSub').textContent = '';
+  }
+
+  const list = document.getElementById('overviewTopList');
+  list.innerHTML = '';
+  if(!holdings.length){
+    list.innerHTML = '<div class="empty-note">No holdings detected yet. Add a data source and refresh to see your portfolio.</div>';
+  } else {
+    holdings.slice(0,5).forEach(h=>{
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-top:1px solid var(--line);';
+      row.innerHTML = `
+        <div class="asset-cell">${assetBadge(h.symbol)}<div><div class="asset-symbol">${escapeHtml(h.symbol)}</div><div class="asset-name">${fmtQty(h.quantity)} ${escapeHtml(h.symbol)}</div></div></div>
+        <div class="mono" style="font-weight:600;">${fmtMoney(h.value_usd)}</div>
+      `;
+      row.querySelector('.mono').style.borderTop = 'none';
+      list.appendChild(row);
+    });
+  }
+}
+
+/* ============ RENDER: HOLDINGS TABLE ============ */
+function renderHoldingsTable(){
+  const tbody = document.getElementById('holdingsTableBody');
+  tbody.innerHTML = '';
+  const total = portfolio.total_value_usd || 0;
+  if(!holdings.length){
+    tbody.innerHTML = '<tr><td colspan="5"><div class="empty-note">No holdings detected yet. Add a data source and click "Refresh holdings".</div></td></tr>';
+    return;
+  }
+  holdings.forEach(h=>{
+    const pct = total ? (h.value_usd/total*100) : 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><div class="asset-cell">${assetBadge(h.symbol)}<div><div class="asset-symbol">${escapeHtml(h.symbol)}</div><div class="asset-name">${escapeHtml(h.name)}</div></div></div></td>
+      <td class="num mono">${fmtQty(h.quantity)}</td>
+      <td class="num mono">${fmtMoney(h.price_usd)}</td>
+      <td class="num mono" style="font-weight:600;">${fmtMoney(h.value_usd)}</td>
+      <td class="num">
+        <div class="alloc-bar-wrap">
+          <div class="alloc-bar"><div class="alloc-bar-fill" style="width:${Math.min(pct,100)}%;background:${colorForSymbol(h.symbol)};"></div></div>
+          <span style="min-width:42px;display:inline-block;">${pct.toFixed(1)}%</span>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ============ RENDER: ALLOCATION DONUT ============ */
+function renderAllocation(){
+  const total = portfolio.total_value_usd || 0;
+  if(charts.alloc) charts.alloc.destroy();
+  charts.alloc = new Chart(document.getElementById('allocChart'), {
+    type:'doughnut',
+    data:{
+      labels: holdings.map(h=>h.symbol),
+      datasets:[{ data: holdings.map(h=>h.value_usd), backgroundColor: holdings.map(h=>colorForSymbol(h.symbol)), borderColor:'#faf9f5', borderWidth:4, hoverOffset:6 }]
+    },
+    options:{ cutout:'62%', plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:c=> c.label+': '+(total?(c.parsed/total*100).toFixed(1):'0')+'%' } } } }
+  });
+  const legend = document.getElementById('allocLegend');
+  legend.innerHTML = '';
+  if(!holdings.length){ legend.innerHTML = '<span style="color:var(--muted);font-size:13px;">No holdings yet.</span>'; return; }
+  holdings.forEach(h=>{
+    const pct = total ? (h.value_usd/total*100) : 0;
+    const row = document.createElement('div');
+    row.className = 'legend-row';
+    row.innerHTML = `<div class="legend-left"><span class="legend-dot" style="background:${colorForSymbol(h.symbol)};"></span>${escapeHtml(h.symbol)}</div><div class="legend-pct">${pct.toFixed(1)}%</div>`;
+    legend.appendChild(row);
+  });
+}
+
+/* ============ RENDER: PERFORMANCE ============ */
+function renderPerformance(){
+  const snaps = (portfolio.snapshots||[]).slice().sort((a,b)=> new Date(a.created_at)-new Date(b.created_at));
+  const labels = snaps.map(s=> new Date(s.created_at).toLocaleString());
+  const values = snaps.map(s=>Number(s.total_value_usd));
+
+  if(charts.growth) charts.growth.destroy();
+  charts.growth = new Chart(document.getElementById('growthChart'), {
+    type:'line',
+    data:{ labels, datasets:[{ label:'Portfolio Value', data:values, borderColor:'#9dc61d', backgroundColor:'rgba(205,234,58,0.15)', fill:true, tension:0.35, pointRadius:2, borderWidth:2.5 }] },
+    options:{ maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{grid:{color:'#e6e7df'},ticks:{callback:v=>'$'+v}}, x:{grid:{display:false}, ticks:{maxTicksLimit:6}} } }
+  });
+
+  const rets = [];
+  for(let i=1;i<snaps.length;i++){
+    const prev = values[i-1], curV = values[i];
+    rets.push({ label: labels[i], pct: prev ? ((curV-prev)/prev*100) : 0 });
+  }
+  if(charts.change) charts.change.destroy();
+  charts.change = new Chart(document.getElementById('changeChart'), {
+    type:'bar',
+    data:{ labels: rets.map(r=>r.label), datasets:[{ data: rets.map(r=>Number(r.pct.toFixed(2))), backgroundColor:'#0e1210', borderRadius:4, maxBarThickness:22 }] },
+    options:{ maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>fmtPct(c.parsed.y)}}}, scales:{ y:{grid:{color:'#e6e7df'},ticks:{callback:v=>v+'%'}}, x:{grid:{display:false}, ticks:{display:false}} } }
+  });
+
+  if(charts.assetBar) charts.assetBar.destroy();
+  charts.assetBar = new Chart(document.getElementById('assetBarChart'), {
+    type:'bar',
+    data:{ labels: holdings.map(h=>h.symbol), datasets:[{ data: holdings.map(h=>Number(h.value_usd.toFixed(2))), backgroundColor: holdings.map(h=>colorForSymbol(h.symbol)), borderRadius:6, maxBarThickness:36 }] },
+    options:{ maintainAspectRatio:false, indexAxis:'y', plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>'$'+c.parsed.x}}}, scales:{ x:{grid:{color:'#e6e7df'},ticks:{callback:v=>'$'+v}}, y:{grid:{display:false}} } }
+  });
+}
+
+/* ============ MANAGE DATA SOURCES (only place addresses appear) ============ */
+function renderConnectedList(){
+  const wrap = document.getElementById('connectedList');
+  const wallets = portfolio.wallets || [];
+  if(!wallets.length){ wrap.innerHTML = '<p style="font-size:12.5px;color:var(--muted);">No sources connected yet.</p>'; return; }
+  wrap.innerHTML = wallets.map(w=>`
+    <div class="connected-row">
+      <div>${escapeHtml(w.name)} <span style="color:var(--muted);">· ${w.chain}</span></div>
+      <div class="connected-addr">${shortAddr(w.address)}</div>
+    </div>
+  `).join('');
+}
+document.getElementById('openManageBtn').addEventListener('click', ()=>{
+  renderConnectedList();
+  document.getElementById('manageModal').classList.add('show');
+});
+document.getElementById('closeManageModal').addEventListener('click', ()=>{
+  document.getElementById('manageModal').classList.remove('show');
+});
+document.getElementById('submitAddWallet').addEventListener('click', async ()=>{
+  const name = document.getElementById('fWalletName').value.trim();
+  const chain = document.getElementById('fWalletChain').value;
+  const address = document.getElementById('fWalletAddress').value.trim();
+  if(!name || !address){ showToast('Name and address are required'); return; }
+  try{
+    await apiAddWallet(name, chain, address);
+    document.getElementById('fWalletName').value = '';
+    document.getElementById('fWalletAddress').value = '';
+    showToast('Source added — click "Refresh holdings" to pull its balances');
+    await loadPortfolio();
+    renderConnectedList();
+    renderAll();
+  }catch(e){ showToast('Could not add source: ' + e.message); }
+});
+
+document.getElementById('syncNowBtn').addEventListener('click', async ()=>{
+  const btn = document.getElementById('syncNowBtn');
+  btn.disabled = true; btn.textContent = '🔄 Refreshing…';
+  try{
+    await apiSync();
+    await loadPortfolio();
+    renderAll();
+    showToast('Holdings refreshed');
+  }catch(e){
+    showToast('Refresh failed: ' + e.message);
+  }
+  btn.disabled = false; btn.textContent = '🔄 Refresh holdings';
+});
+
+/* ============ RENDER ALL ============ */
+function renderAll(){
+  renderOverview();
+  renderHoldingsTable();
+  renderAllocation();
+  renderPerformance();
+}
+
+/* ============ INIT ============ */
+(async function init(){
+  Chart.defaults.font.family = "'Inter', sans-serif";
+  Chart.defaults.color = '#6b7268';
+  await loadPortfolio();
+  renderAll();
+  document.getElementById('loadingOverlay').style.display = 'none';
+})();
+</script>
+
+</body>
+</html>
